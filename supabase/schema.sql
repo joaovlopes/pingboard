@@ -163,6 +163,7 @@ $$;
 revoke all on function public.pingboard_summary()                 from public;
 revoke all on function public.pingboard_series(int, int)          from public;
 revoke all on function public.pingboard_incidents(int)            from public;
-grant execute on function public.pingboard_summary()              to anon, authenticated, service_role;
-grant execute on function public.pingboard_series(int, int)       to anon, authenticated, service_role;
-grant execute on function public.pingboard_incidents(int)         to anon, authenticated, service_role;
+-- Só `anon` (a chave publicável do dashboard) e `service_role`; o projeto não tem login de usuários.
+grant execute on function public.pingboard_summary()              to anon, service_role;
+grant execute on function public.pingboard_series(int, int)       to anon, service_role;
+grant execute on function public.pingboard_incidents(int)         to anon, service_role;
