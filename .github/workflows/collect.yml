@@ -1,0 +1,44 @@
+name: collect
+
+on:
+  schedule:
+    # O GitHub costuma atrasar crons em horários de pico (de 3 a 15 min);
+    # o dashboard mostra o horário real de cada coleta.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só imprime os resultados, sem gravar no banco"
+        type: boolean
+        default: false
+
+# Uma coleta por vez; se uma rodada atrasar, a pendente mais antiga é descartada.
+concurrency:
+  group: collect
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # Node 24 executa .ts direto (type stripping), sem npm install
+      - name: Coletar
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node collector/run.ts --dry-run
+          elif [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            # Antes do Supabase estar configurado, não falha a cada 5 min (evita spam de e-mail).
+            echo "::warning::Secrets SUPABASE_URL/SUPABASE_SECRET_KEY ausentes: coleta ignorada. Veja o README."
+          else
+            node collector/run.ts
+          fi
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

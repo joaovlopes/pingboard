@@ -1,0 +1,32 @@
+name: keepalive
+
+# O GitHub desativa workflows agendados em repositórios públicos sem nenhuma
+# atividade (commits) por 60 dias. Como o coletor não faz commits, este job
+# cria um commit vazio quando o último tem mais de 45 dias, evitando que o
+# monitoramento pare em silêncio.
+
+on:
+  schedule:
+    - cron: "43 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+      - name: Commit vazio se o repositório estiver parado
+        run: |
+          last=$(git log -1 --format=%ct)
+          age_days=$(( ( $(date +%s) - last ) / 86400 ))
+          echo "Último commit há ${age_days} dias"
+          if [ "$age_days" -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keepalive (evita desativar o cron após 60 dias)"
+            git push
+          fi
