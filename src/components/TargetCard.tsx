@@ -1,6 +1,7 @@
 import { SERIES_BUCKET_MINUTES, SERIES_HOURS, type TargetView } from "@/lib/data";
-import { fmtMs, fmtPct, relTime } from "@/lib/format";
+import { fmtMs, fmtPct } from "@/lib/format";
 import { LatencyBar } from "./LatencyBar";
+import { LiveTime } from "./LiveTime";
 import { Sparkline } from "./Sparkline";
 import { StatusBadge, type Status } from "./StatusBadge";
 
@@ -11,13 +12,16 @@ export function statusOf(view: TargetView): Status {
   return view.latest.ok ? "up" : "down";
 }
 
-export function TargetCard({ view, nowMs }: { view: TargetView; nowMs: number }) {
+export function TargetCard({ view, nowMs, index = 0 }: { view: TargetView; nowMs: number; index?: number }) {
   const { target, latest, series } = view;
   const status = statusOf(view);
   const isDns = target.kind === "dns";
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-hairline">
+    <article
+      className="rise flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-hairline"
+      style={{ "--i": index } as React.CSSProperties}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-semibold">{target.name}</h3>
@@ -38,6 +42,7 @@ export function TargetCard({ view, nowMs }: { view: TargetView; nowMs: number })
       </div>
 
       <Sparkline
+        id={target.id}
         points={series}
         nowMs={nowMs}
         hours={SERIES_HOURS}
@@ -71,7 +76,11 @@ export function TargetCard({ view, nowMs }: { view: TargetView; nowMs: number })
             {latest.ip && <span className="font-mono">{latest.ip}</span>}
           </>
         ) : null}
-        {latest && <span className="ml-auto text-muted">coletado {relTime(latest.checked_at, nowMs)}</span>}
+        {latest && (
+          <span className="ml-auto text-muted">
+            coletado <LiveTime iso={latest.checked_at} initialNowMs={nowMs} />
+          </span>
+        )}
       </p>
     </article>
   );

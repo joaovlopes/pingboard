@@ -2,8 +2,9 @@ name: collect
 
 on:
   schedule:
-    # O GitHub costuma atrasar crons em horários de pico (de 3 a 15 min);
-    # o dashboard mostra o horário real de cada coleta.
+    # Pede uma rodada a cada 5 min, mas o GitHub limita agendamentos frequentes:
+    # medido em 2026-09, ~1 execução a cada 2 h 50 (14 em 44 h). O dashboard
+    # mostra o horário real de cada coleta e só avisa atraso depois de 8 h.
     - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:

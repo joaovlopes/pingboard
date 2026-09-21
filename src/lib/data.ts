@@ -1,8 +1,12 @@
 import { TARGETS, type Target } from "@shared/targets";
 import { demoDashboard } from "./demo";
 
-/** Uma coleta é considerada "atrasada" depois disto (o cron do Actions costuma atrasar). */
-export const STALE_AFTER_MS = 20 * 60_000;
+/**
+ * O agendador do GitHub entrega ~1 coleta a cada 2 a 3 h (medido: 14 execuções
+ * em 44 h; maior intervalo 4 h 41 min). Só depois disto o painel avisa que o
+ * coletor parou.
+ */
+export const STALE_AFTER_MS = 8 * 3_600_000;
 
 export interface SummaryRow {
   target_id: string;
@@ -63,8 +67,9 @@ export interface Dashboard {
   message?: string;
 }
 
-export const SERIES_HOURS = 24;
-export const SERIES_BUCKET_MINUTES = 30;
+// Com coletas a cada poucas horas, 7 dias em blocos de 3 h dá ~1 ponto por bloco.
+export const SERIES_HOURS = 168;
+export const SERIES_BUCKET_MINUTES = 180;
 
 async function rpc<T>(base: string, key: string, fn: string, args: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams(args).toString();

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Pingboard: monitoramento de rede em tempo real",
   description:
-    "Dashboard que mede DNS, TCP, TLS e HTTP de resolvers públicos, CDNs e sites brasileiros, com coletas a cada 5 minutos e histórico de uptime.",
+    "Dashboard que mede DNS, TCP, TLS e HTTP de resolvers públicos, CDNs e sites brasileiros, com coletas periódicas no GitHub Actions e histórico de uptime.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

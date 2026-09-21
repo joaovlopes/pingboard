@@ -1,5 +1,6 @@
 import { STALE_AFTER_MS, type Dashboard } from "@/lib/data";
-import { fmtMs, fmtPct, relTime } from "@/lib/format";
+import { fmtMs, fmtPct } from "@/lib/format";
+import { LiveTime } from "./LiveTime";
 import { StatusIcon } from "./StatusBadge";
 import { statusOf } from "./TargetCard";
 
@@ -20,6 +21,8 @@ export function Overview({ data }: { data: Dashboard }) {
   const uptimes = withData.flatMap((v) => (v.latest?.uptime_24h != null ? [v.latest.uptime_24h] : []));
   const avgUptime = uptimes.length ? uptimes.reduce((a, b) => a + b, 0) / uptimes.length : null;
   const medianMs = median(withData.flatMap((v) => (v.latest?.avg_ms_24h != null ? [v.latest.avg_ms_24h] : [])));
+  const checkCounts = withData.flatMap((v) => (v.latest?.checks_24h != null ? [v.latest.checks_24h] : []));
+  const avgChecks = checkCounts.length ? Math.round(checkCounts.reduce((a, b) => a + b, 0) / checkCounts.length) : 0;
   const nearestCert = views
     .flatMap((v) => (v.latest?.cert_days_left != null ? [{ name: v.target.name, days: v.latest.cert_days_left }] : []))
     .sort((a, b) => a.days - b.days)[0];
@@ -45,21 +48,32 @@ export function Overview({ data }: { data: Dashboard }) {
           )}
         </h2>
         <p className="text-sm text-ink-2">
-          {lastCheckAt ? `Última coleta ${relTime(lastCheckAt, nowMs)}` : "Sem coletas ainda"}
-          <span className="text-muted"> · a cada ~5 min</span>
+          {lastCheckAt ? (
+            <>
+              Última coleta <LiveTime iso={lastCheckAt} initialNowMs={nowMs} />
+            </>
+          ) : (
+            "Sem coletas ainda"
+          )}
+          <span className="text-muted"> · uma rodada a cada ~2 a 3 h</span>
         </p>
       </div>
 
       {stale && lastCheckAt && (
-        <div role="status" className="flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm ring-1 ring-hairline" style={{ background: "color-mix(in srgb, var(--warn) 12%, transparent)" }}>
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm ring-1 ring-hairline"
+          style={{ background: "color-mix(in srgb, var(--warn) 12%, transparent)" }}
+        >
           <svg width="16" height="16" viewBox="0 0 12 12" className="mt-0.5 shrink-0" aria-hidden="true">
             <path d="M6 1l5.5 10h-11z" fill="var(--warn)" />
             <path d="M6 4.6v3M6 9v.01" stroke="#0d0d0d" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
           <p className="text-ink-2">
             <strong className="font-semibold text-ink">Coletor sem dados recentes.</strong> A última coleta foi{" "}
-            {relTime(lastCheckAt, nowMs)}. O cron do GitHub Actions costuma atrasar; se persistir, confira a aba
-            Actions do repositório. Os números abaixo podem estar desatualizados.
+            <LiveTime iso={lastCheckAt} initialNowMs={nowMs} />. O normal é uma rodada a cada 2 a 3 horas, então este
+            aviso só aparece depois de 8 h. Se persistir, confira a aba Actions do repositório. Os números abaixo podem
+            estar desatualizados.
           </p>
         </div>
       )}
@@ -68,9 +82,11 @@ export function Overview({ data }: { data: Dashboard }) {
         <div className="rounded-xl bg-surface p-5 ring-1 ring-hairline sm:col-span-2 lg:col-span-1">
           <p className="text-sm text-ink-2">Disponibilidade nas últimas 24 h</p>
           <p className="mt-1 text-5xl font-semibold tracking-tight sm:text-6xl">{fmtPct(avgUptime)}</p>
-          <p className="mt-1 text-xs text-muted">média de {withData.length} alvos com dados</p>
+          <p className="mt-1 text-xs text-muted">
+            média de {withData.length} alvos{avgChecks > 0 ? ` · ~${avgChecks} coletas por alvo` : ""}
+          </p>
         </div>
-        <Tile label="Alvos online" value={`${online} / ${total}`} note="agora" />
+        <Tile label="Alvos online" value={`${online} / ${total}`} note="na última coleta" />
         <Tile label="Latência mediana (24 h)" value={fmtMs(medianMs)} note="mediana entre os alvos" />
         <Tile
           label="Certificado mais próximo do vencimento"

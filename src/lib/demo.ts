@@ -50,8 +50,8 @@ export function demoDashboard(nowMs: number): Dashboard {
     for (let i = buckets - 1; i >= 0; i--) {
       const t = lastBucket - i * bucketSec;
       const spike = rand() < 0.06 ? 1 + rand() * 2 : 1;
-      const failedRecently = isDown && i < 3;
-      const flaky = target.id === "mercado-livre" && i === 19;
+      const failedRecently = isDown && i < 1;
+      const flaky = target.id === "mercado-livre" && i === 12;
       const ms = base * (0.85 + rand() * 0.3) * spike;
       points.push({
         t,
@@ -73,7 +73,7 @@ export function demoDashboard(nowMs: number): Dashboard {
       uptime_30d: isDown ? 99.4 : 99.97,
       avg_ms_24h: avg,
       p95_ms_24h: p95,
-      checks_24h: 288,
+      checks_24h: 9,
     });
     series.push({ target_id: target.id, points });
   });
@@ -81,9 +81,9 @@ export function demoDashboard(nowMs: number): Dashboard {
   const incidents: IncidentRow[] = [
     {
       target_id: DOWN_TARGET,
-      started_at: new Date(nowMs - 42 * 60_000).toISOString(),
-      last_seen: new Date(nowMs - 2 * 60_000).toISOString(),
-      failed_checks: 8,
+      started_at: new Date(nowMs - 5 * 3600_000).toISOString(),
+      last_seen: new Date(nowMs - 60_000).toISOString(),
+      failed_checks: 2,
       error: "HTTP 503",
       ongoing: true,
     },

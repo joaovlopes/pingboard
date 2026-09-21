@@ -3,6 +3,8 @@ import { Architecture } from "@/components/Architecture";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DataTable } from "@/components/DataTable";
 import { IncidentList } from "@/components/IncidentList";
+import { LiveTime } from "@/components/LiveTime";
+import { NetMap, type NetMapNode } from "@/components/NetMap";
 import { Overview } from "@/components/Overview";
 import { TargetCard } from "@/components/TargetCard";
 import { getDashboard } from "@/lib/data";
@@ -16,6 +18,22 @@ export default async function Home() {
   const data = await getDashboard();
   const setup = data.mode === "unconfigured" || data.mode === "error";
 
+  const mapNodes: NetMapNode[] = data.views.map(({ target, latest }) => ({
+    id: target.id,
+    label: target.kind === "dns" ? `DNS ${target.name}` : target.name,
+    host: target.host,
+    group: target.group,
+    kind: target.kind,
+    ok: latest ? latest.ok : null,
+    total: latest?.total_ms ?? null,
+    dns: latest?.dns_ms ?? null,
+    tcp: latest?.tcp_ms ?? null,
+    tls: latest?.tls_ms ?? null,
+    ttfb: latest?.ttfb_ms ?? null,
+  }));
+
+  let cardIndex = 0;
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
       <AutoRefresh seconds={60} />
@@ -24,12 +42,12 @@ export default async function Home() {
         <div>
           <p className="flex items-center gap-2 font-mono text-sm text-ink-2">
             <span className="live-dot size-2 rounded-full bg-good" aria-hidden="true" />
-            monitoramento ao vivo
+            medições reais, sem simulação
           </p>
           <h1 className="mt-1 text-4xl font-semibold tracking-tight sm:text-5xl">Pingboard</h1>
           <p className="mt-2 max-w-2xl text-ink-2">
-            Latência e disponibilidade de resolvers DNS, CDNs e sites brasileiros, medidas de verdade a cada 5
-            minutos, fase por fase da conexão.
+            Latência e disponibilidade de resolvers DNS, CDNs e sites brasileiros, medidas por um coletor no GitHub
+            Actions, fase por fase da conexão: DNS, TCP, TLS e HTTP.
           </p>
         </div>
         <a
@@ -50,6 +68,25 @@ export default async function Home() {
         <SetupNotice mode={data.mode} message={data.message} />
       ) : (
         <>
+          <section aria-labelledby="mapa" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+              <div>
+                <h2 id="mapa" className="text-lg font-semibold">
+                  Mapa da rede
+                </h2>
+                <p className="text-sm text-ink-2">
+                  O coletor no centro e cada alvo ao redor. A duração de cada pulso segue a latência medida.
+                </p>
+              </div>
+              {data.lastCheckAt && (
+                <p className="text-xs text-muted">
+                  rodada coletada <LiveTime iso={data.lastCheckAt} initialNowMs={data.nowMs} />
+                </p>
+              )}
+            </div>
+            <NetMap nodes={mapNodes} />
+          </section>
+
           <Overview data={data} />
 
           {GROUP_ORDER.map((group) => {
@@ -64,7 +101,7 @@ export default async function Home() {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {views.map((view) => (
-                    <TargetCard key={view.target.id} view={view} nowMs={data.nowMs} />
+                    <TargetCard key={view.target.id} view={view} nowMs={data.nowMs} index={cardIndex++} />
                   ))}
                 </div>
               </section>

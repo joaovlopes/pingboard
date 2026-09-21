@@ -1,13 +1,17 @@
 import type { SeriesPoint } from "@/lib/data";
-import { fmtClock, fmtMs } from "@/lib/format";
+import { fmtDateTime, fmtMs } from "@/lib/format";
 
 const W = 240;
 const H = 48;
 const PAD_X = 4;
 const PAD_TOP = 6;
 const PAD_BOTTOM = 10;
+/** Lacunas de até 2,5 blocos ainda ligam os pontos (a cadência real oscila). */
+const GAP_BUCKETS = 2.5;
 
 interface Props {
+  /** Identificador único (id do alvo): nomeia o clipPath da animação. */
+  id: string;
   points: SeriesPoint[];
   nowMs: number;
   hours: number;
@@ -22,7 +26,7 @@ type Pt = { x: number; y: number };
  * aparecem como lacunas). Coletas com falha viram um tique vermelho na base.
  * O <title> de cada bloco vira tooltip nativo.
  */
-export function Sparkline({ points, nowMs, hours, bucketMinutes, label }: Props) {
+export function Sparkline({ id, points, nowMs, hours, bucketMinutes, label }: Props) {
   if (points.length === 0) {
     return <div className="flex h-12 items-center text-xs text-muted">Sem histórico ainda</div>;
   }
@@ -48,7 +52,7 @@ export function Sparkline({ points, nowMs, hours, bucketMinutes, label }: Props)
       current = [];
       continue;
     }
-    if (current.length && p.t - prevT > bucketSec * 1.5) {
+    if (current.length && p.t - prevT > bucketSec * GAP_BUCKETS) {
       segments.push(current);
       current = [];
     }
@@ -68,13 +72,19 @@ export function Sparkline({ points, nowMs, hours, bucketMinutes, label }: Props)
     .join(" ");
   const lonePoints = segments.filter((s) => s.length === 1).map((s) => s[0]);
 
-  const lastSegment = segments.at(-1);
-  const endDot = lastSegment?.at(-1);
-  const hitW = (plotW * bucketSec) / windowSec;
+  const endDot = segments.at(-1)?.at(-1);
+  const hitW = Math.max((plotW * bucketSec) / windowSec, 2);
+  const clipId = `spark-${id}`;
+  const windowLabel = hours % 24 === 0 ? `${hours / 24} dias` : `${hours} h`;
 
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={label}>
+        <defs>
+          <clipPath id={clipId}>
+            <rect className="spark-reveal" x="0" y="0" width={W} height={H} />
+          </clipPath>
+        </defs>
         <line
           x1={PAD_X}
           x2={W - PAD_X}
@@ -84,21 +94,23 @@ export function Sparkline({ points, nowMs, hours, bucketMinutes, label }: Props)
           strokeWidth="1"
           vectorEffect="non-scaling-stroke"
         />
-        {areaPath && <path d={areaPath} fill="var(--series-1)" fillOpacity="0.1" />}
-        {linePath && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke="var(--series-1)"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-        {lonePoints.map((pt) => (
-          <circle key={pt.x} cx={pt.x} cy={pt.y} r="2" fill="var(--series-1)" />
-        ))}
+        <g clipPath={`url(#${clipId})`}>
+          {areaPath && <path d={areaPath} fill="var(--series-1)" fillOpacity="0.1" />}
+          {linePath && (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="var(--series-1)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {lonePoints.map((pt) => (
+            <circle key={pt.x} cx={pt.x} cy={pt.y} r="2" fill="var(--series-1)" />
+          ))}
+        </g>
         {points
           .filter((p) => p.ok < 1)
           .map((p) => (
@@ -113,18 +125,26 @@ export function Sparkline({ points, nowMs, hours, bucketMinutes, label }: Props)
             />
           ))}
         {endDot && (
-          <circle cx={endDot.x} cy={endDot.y} r="4" fill="var(--series-1)" stroke="var(--surface)" strokeWidth="2" />
+          <circle
+            className="spark-dot"
+            cx={endDot.x}
+            cy={endDot.y}
+            r="4"
+            fill="var(--series-1)"
+            stroke="var(--surface)"
+            strokeWidth="2"
+          />
         )}
         {points.map((p) => (
           <rect key={`hit-${p.t}`} x={xCenter(p.t) - hitW / 2} y="0" width={hitW} height={H} fill="transparent">
             <title>
-              {`${fmtClock(p.t * 1000)} · ${p.ms === null ? "sem resposta" : fmtMs(p.ms)} · ${Math.round(p.ok * 100)}% das coletas OK`}
+              {`${fmtDateTime(new Date(p.t * 1000).toISOString())} · ${p.ms === null ? "sem resposta" : fmtMs(p.ms)} · ${Math.round(p.ok * 100)}% das coletas OK`}
             </title>
           </rect>
         ))}
       </svg>
       <div className="mt-0.5 flex justify-between text-[10px] text-muted">
-        <span>{hours} h atrás</span>
+        <span>{windowLabel} atrás</span>
         <span>agora</span>
       </div>
     </div>

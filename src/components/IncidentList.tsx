@@ -13,7 +13,7 @@ export function IncidentList({ incidents, nowMs }: { incidents: IncidentRow[]; n
           Incidentes recentes
         </h2>
         <p className="text-sm text-ink-2">
-          Sequências de coletas com falha, nos últimos 7 dias. A duração é aproximada, com resolução de ~5 min.
+          Sequências de coletas com falha, nos últimos 7 dias. A duração é aproximada: só enxergamos o que acontece entre uma coleta e outra, ou seja, com resolução de algumas horas.
         </p>
       </div>
 

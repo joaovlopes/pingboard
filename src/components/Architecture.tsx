@@ -1,7 +1,7 @@
 const STEPS = [
   {
     title: "GitHub Actions",
-    detail: "cron a cada 5 min",
+    detail: "cron */5 (na prática, ~2 a 3 h)",
   },
   {
     title: "Coletor (Node, sem deps)",
@@ -24,11 +24,11 @@ const NOTES = [
   },
   {
     title: "Por que fora da Vercel?",
-    text: "O cron da Vercel no plano gratuito roda uma vez por dia. O GitHub Actions agenda a cada 5 minutos sem custo em repositório público, e o dashboard só lê o que já foi gravado.",
+    text: "O cron da Vercel no plano gratuito roda uma vez por dia. O GitHub Actions agenda sem custo em repositório público, e o dashboard só lê o que já foi gravado, então o painel nunca depende de uma coleta em andamento.",
   },
   {
     title: "Limitações que eu conheço",
-    text: "Há um único ponto de observação (runner nos EUA), então a latência dos alvos brasileiros inclui o trajeto internacional. O cron do Actions pode atrasar alguns minutos, e por isso cada card mostra o horário real da coleta.",
+    text: "Pedi um cron de 5 minutos, mas o GitHub limita agendamentos frequentes: medi 14 execuções em 44 horas, uma a cada ~2h50 em média. Por isso cada card mostra o horário real da coleta. Há também um único ponto de observação (runner nos EUA), então a latência dos alvos brasileiros inclui o trajeto internacional.",
   },
 ];
 
@@ -40,7 +40,7 @@ export function Architecture() {
           Como funciona
         </h2>
         <p className="text-sm text-ink-2">
-          Monitoramento contínuo sem servidor próprio e sem custo: o coletor e o painel são peças separadas.
+          Monitoramento sem servidor próprio e sem custo: o coletor e o painel são peças separadas.
         </p>
       </div>
 
